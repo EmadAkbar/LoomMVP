@@ -6,7 +6,8 @@ use App\Models\VideoView;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    // API-only backend: send visitors to the SPA instead of serving a page here.
+    return redirect()->away(rtrim(config('app.frontend_url'), '/'));
 });
 
 Route::get('/email-previews/{template}', function (string $template) {

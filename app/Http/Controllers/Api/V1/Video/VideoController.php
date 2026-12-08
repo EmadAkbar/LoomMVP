@@ -193,7 +193,7 @@ class VideoController extends Controller
             'message' => 'Video fetched successfully.',
             'data' => [
                 'video' => new VideoResource($video),
-                'share_url' => rtrim(config('app.frontend_url', env('FRONTEND_URL')), '/') . '/share/' . $video->uuid,
+                'share_url' => rtrim(config('app.frontend_url'), '/') . '/share/' . $video->uuid,
             ],
             'errors' => null,
         ]);
