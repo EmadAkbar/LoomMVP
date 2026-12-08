@@ -29,7 +29,7 @@ return [
     | when delivering an email. You may specify which one you're using for
     | your mailers below. You may also add additional mailers if needed.
     |
-    | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
+    | Supported: "smtp", "smtp2go", "sendmail", "mailgun", "ses", "ses-v2",
     |            "postmark", "resend", "log", "array",
     |            "failover", "roundrobin"
     |
@@ -47,6 +47,17 @@ return [
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        /*
+         * Sends through the SMTP2GO HTTP API with an API key, rather than the
+         * SMTP relay. The sending domain must be a verified sender in SMTP2GO.
+         */
+        'smtp2go' => [
+            'transport' => 'smtp2go',
+            'key' => env('SMTP2GO_API_KEY'),
+            'endpoint' => env('SMTP2GO_ENDPOINT', 'https://api.smtp2go.com/v3/email/send'),
+            'timeout' => env('SMTP2GO_TIMEOUT', 30),
         ],
 
         'ses' => [
@@ -82,7 +93,7 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
-                'smtp',
+                'smtp2go',
                 'log',
             ],
             'retry_after' => 60,
