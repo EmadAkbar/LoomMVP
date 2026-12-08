@@ -14,16 +14,16 @@
                 <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px;">
                     {{-- <tr>
                         <td style="padding:0 8px 18px; color:#56637a; font-size:14px; font-weight:700; letter-spacing:0.4px;">
-                            {{ config('app.name', 'Loom') }}
+                            {{ config('app.name', 'ClipNudge') }}
                         </td>
                     </tr> --}}
                     <tr>
                         <td style="background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px rgba(23,32,51,0.08);">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                 <tr>
-                                    <td style="padding:30px 32px 26px; background:linear-gradient(135deg,#542f8c 0%,#8448bb 100%); text-align:center;">
+                                    <td bgcolor="#6B4EFC" style="padding:30px 32px 26px; background-color:#6B4EFC; background:linear-gradient(135deg,#8B6CFF 0%,#5E3FE0 100%); text-align:center;">
                                         {{-- <p style="margin:0 0 10px; color:#fff; font-size:13px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">New comment</p> --}}
-                                        <img src="{{ asset('storage/logo.png') }}" alt="" width="250" style="display:block; margin:0 auto 10px;">
+                                        <img src="{{ asset('images/clipnudge-logo-white.png') }}" alt="ClipNudge" width="220" style="display:block; margin:0 auto 10px;">
                                         <h1 style="margin:0; color:#ffffff; font-size:28px; line-height:34px; font-weight:700;">Your video received a comment</h1>
                                     </td>
                                 </tr>
@@ -84,7 +84,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <td align="center" style="padding:22px 16px 0; color:#8a95a8; font-size:12px; line-height:18px;">{{ config('app.name', 'Loom') }}</td>
+                        <td align="center" style="padding:22px 16px 0; color:#8a95a8; font-size:12px; line-height:18px;">{{ config('app.name', 'ClipNudge') }} by Vibrant Media<br>Browser-native screen recording</td>
                     </tr>
                 </table>
             </td>
