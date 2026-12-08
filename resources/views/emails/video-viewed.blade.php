@@ -53,13 +53,9 @@
                                                 <td style="padding:8px 18px 16px;">
                                                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                                         <tr>
-                                                            <td width="50%" valign="top" style="padding:0 10px 14px 0;">
+                                                            <td colspan="2" valign="top" style="padding:0 0 14px;">
                                                                 <p style="margin:0 0 4px; color:#77839a; font-size:12px;">Viewer IP</p>
                                                                 <p style="margin:0; color:#172033; font-size:14px; line-height:20px; word-break:break-word;">{{ $view->viewer_ip ?? 'N/A' }}</p>
-                                                            </td>
-                                                            <td width="50%" valign="top" style="padding:0 0 14px 10px;">
-                                                                <p style="margin:0 0 4px; color:#77839a; font-size:12px;">Watch time</p>
-                                                                <p style="margin:0; color:#172033; font-size:14px; line-height:20px; font-weight:700;">{{ $view->watch_seconds }} seconds</p>
                                                             </td>
                                                         </tr>
                                                         <tr>
