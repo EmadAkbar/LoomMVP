@@ -92,33 +92,23 @@ class VideoViewService
 
     private function notifyForUniqueView(Video $video, VideoView $view, ?User $viewer): void
     {
-        $recipients = [];
-
-        // The creator hears about every unique viewer except themselves.
+        // Only the video's creator is told about a new viewer, and never about themselves.
         $video->loadMissing('user');
         $owner = $video->user;
-        $viewerIsOwner = $viewer && $owner && $viewer->id == $owner->id;
 
-        if ($owner && is_string($owner->email) && trim($owner->email) !== '' && ! $viewerIsOwner) {
-            $recipients[] = trim($owner->email);
+        if (! $owner || ! is_string($owner->email) || trim($owner->email) === '') {
+            return;
         }
 
-        foreach ((array) config('loom.notifications.admin_emails', []) as $adminEmail) {
-            if (is_string($adminEmail) && trim($adminEmail) !== '') {
-                $recipients[] = trim($adminEmail);
-            }
+        if ($viewer && $viewer->id == $owner->id) {
+            return;
         }
 
-        // Avoid sending the same alert twice when the creator is also an admin.
-        $recipients = array_values(array_unique(array_map('strtolower', $recipients)));
-
-        foreach ($recipients as $recipient) {
-            try {
-                Mail::to($recipient)->send(new UniqueVideoViewAlertMail($video, $view));
-            } catch (Throwable $e) {
-                // A mail outage must not fail view tracking for the viewer.
-                report($e);
-            }
+        try {
+            Mail::to(trim($owner->email))->send(new UniqueVideoViewAlertMail($video, $view));
+        } catch (Throwable $e) {
+            // A mail outage must not fail view tracking for the viewer.
+            report($e);
         }
     }
 

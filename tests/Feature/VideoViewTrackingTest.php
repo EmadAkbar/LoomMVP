@@ -17,7 +17,7 @@ class VideoViewTrackingTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unique_viewer_triggers_single_admin_email_for_same_fingerprint(): void
+    public function test_unique_viewer_triggers_single_owner_email_for_same_fingerprint(): void
     {
         config([
             'loom.notifications.admin_emails' => ['admin@example.com'],
@@ -25,8 +25,10 @@ class VideoViewTrackingTest extends TestCase
 
         Mail::fake();
 
+        $owner = User::factory()->create(['email' => 'creator@example.com']);
+
         $video = Video::query()->create([
-            'user_id' => User::factory()->create()->id,
+            'user_id' => $owner->id,
             'title' => 'Track Views Video',
             'slug' => 'track-views-video',
             'status' => VideoStatus::Ready,
@@ -49,7 +51,10 @@ class VideoViewTrackingTest extends TestCase
         // Views are deduplicated per fingerprint, so a repeat view reuses the same row.
         $this->assertDatabaseCount('video_views', 1);
 
-        Mail::assertSent(UniqueVideoViewAlertMail::class, fn (Mailable $mail) => $mail->hasTo('admin@example.com'));
+        // Only the video owner is emailed, once; admins are not copied.
+        Mail::assertSent(UniqueVideoViewAlertMail::class, 1);
+        Mail::assertSent(UniqueVideoViewAlertMail::class, fn (Mailable $mail) => $mail->hasTo('creator@example.com'));
+        Mail::assertNotSent(UniqueVideoViewAlertMail::class, fn (Mailable $mail) => $mail->hasTo('admin@example.com'));
     }
 
     public function test_unique_view_notifies_video_creator(): void
@@ -85,21 +90,6 @@ class VideoViewTrackingTest extends TestCase
             ->assertCreated();
 
         Mail::assertNothingSent();
-    }
-
-    public function test_creator_who_is_also_admin_gets_one_email(): void
-    {
-        config(['loom.notifications.admin_emails' => ['Creator@Example.com']]);
-
-        Mail::fake();
-
-        $owner = User::factory()->create(['email' => 'creator@example.com']);
-        $video = $this->makeVideo($owner, 'admin-creator');
-
-        $this->postJson('/api/v1/videos/' . $video->uuid . '/views', ['viewer_device_id' => 'device-a'])
-            ->assertCreated();
-
-        Mail::assertSent(UniqueVideoViewAlertMail::class, 1);
     }
 
     private function makeVideo(User $owner, string $slug): Video
