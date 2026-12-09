@@ -4,16 +4,19 @@ namespace App\Services\Video;
 
 use App\Mail\UniqueVideoViewAlertMail;
 use App\Models\Video;
+use App\Models\User;
 use App\Models\VideoView;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class VideoViewService
 {
     public function recordView(Video $video, Request $request, int $watchSeconds = 0, ?string $viewerDeviceId = null): array
     {
+        $viewer = $request->user('sanctum');
         $viewerIp = $request->ip();
         $viewerAgent = $request->userAgent();
         $deviceId = $this->normalizeDeviceId($viewerDeviceId);
@@ -42,7 +45,7 @@ class VideoViewService
         $isUniqueViewer = $view->wasRecentlyCreated;
 
         if ($isUniqueViewer) {
-            $this->notifyAdminsForUniqueView($video, $view);
+            $this->notifyForUniqueView($video, $view, $viewer instanceof User ? $viewer : null);
         }
 
         return [
@@ -87,15 +90,35 @@ class VideoViewService
         ];
     }
 
-    private function notifyAdminsForUniqueView(Video $video, VideoView $view): void
+    private function notifyForUniqueView(Video $video, VideoView $view, ?User $viewer): void
     {
-        $adminEmails = array_filter(
-            (array) config('loom.notifications.admin_emails', []),
-            fn ($value) => is_string($value) && trim($value) !== ''
-        );
+        $recipients = [];
 
-        foreach ($adminEmails as $adminEmail) {
-            Mail::to($adminEmail)->send(new UniqueVideoViewAlertMail($video, $view));
+        // The creator hears about every unique viewer except themselves.
+        $video->loadMissing('user');
+        $owner = $video->user;
+        $viewerIsOwner = $viewer && $owner && $viewer->id == $owner->id;
+
+        if ($owner && is_string($owner->email) && trim($owner->email) !== '' && ! $viewerIsOwner) {
+            $recipients[] = trim($owner->email);
+        }
+
+        foreach ((array) config('loom.notifications.admin_emails', []) as $adminEmail) {
+            if (is_string($adminEmail) && trim($adminEmail) !== '') {
+                $recipients[] = trim($adminEmail);
+            }
+        }
+
+        // Avoid sending the same alert twice when the creator is also an admin.
+        $recipients = array_values(array_unique(array_map('strtolower', $recipients)));
+
+        foreach ($recipients as $recipient) {
+            try {
+                Mail::to($recipient)->send(new UniqueVideoViewAlertMail($video, $view));
+            } catch (Throwable $e) {
+                // A mail outage must not fail view tracking for the viewer.
+                report($e);
+            }
         }
     }
 

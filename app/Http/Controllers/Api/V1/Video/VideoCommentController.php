@@ -10,6 +10,7 @@ use App\Models\Video;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class VideoCommentController extends Controller
 {
@@ -50,7 +51,12 @@ class VideoCommentController extends Controller
             $owner->email &&
             (! $request->user() || $request->user()->id != $owner->id)
         ) {
-            Mail::to($owner->email)->send(new VideoCommentNotificationMail($video, $comment));
+            try {
+                Mail::to($owner->email)->send(new VideoCommentNotificationMail($video, $comment));
+            } catch (Throwable $e) {
+                // The comment is already saved; a mail outage must not turn it into a 500.
+                report($e);
+            }
         }
 
         return response()->json([
