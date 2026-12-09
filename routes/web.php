@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Models\Video;
 use App\Models\VideoComment;
 use App\Models\VideoView;
@@ -11,6 +12,17 @@ Route::get('/', function () {
 });
 
 Route::get('/email-previews/{template}', function (string $template) {
+    if ($template === 'password-reset') {
+        $user = new User(['name' => 'Ayesha Khan', 'email' => 'ayesha@example.com']);
+        $resetUrl = rtrim(config('app.frontend_url'), '/') . '/reset-password?token=preview-token&email=ayesha%40example.com';
+
+        return view('emails.password-reset', [
+            'user' => $user,
+            'resetUrl' => $resetUrl,
+            'expiresInMinutes' => 60,
+        ]);
+    }
+
     $video = new Video([
         'title' => 'How to share a project update',
     ]);
@@ -36,4 +48,4 @@ Route::get('/email-previews/{template}', function (string $template) {
     $comment->created_at = now()->subMinutes(7);
 
     return view('emails.video-comment-notification', compact('video', 'comment'));
-})->whereIn('template', ['video-viewed', 'video-comment-notification'])->name('email-preview');
+})->whereIn('template', ['video-viewed', 'video-comment-notification', 'password-reset'])->name('email-preview');

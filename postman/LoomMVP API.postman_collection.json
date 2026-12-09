@@ -235,6 +235,80 @@
             },
             "description": "Invalidate the current bearer token."
           }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tester@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/auth/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "Emails a password reset link to the SPA reset page (FRONTEND_URL + FRONTEND_RESET_PASSWORD_PATH). Returns 422 if no account exists with the email, or if a link was sent in the last 60 seconds. Limited to 6 requests a minute."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"paste-token-from-email-link\",\n  \"email\": \"tester@example.com\",\n  \"password\": \"newsecret1234\",\n  \"password_confirmation\": \"newsecret1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/auth/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Sets a new password using the token and email from the reset link. Signs the user out of every device. Returns 422 if no account exists with the email, the link is invalid or expired, or the passwords do not match. Limited to 6 requests a minute."
+          }
         }
       ]
     },
