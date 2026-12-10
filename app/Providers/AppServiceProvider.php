@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Mail\Transport\Smtp2GoTransport;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerSmtp2GoMailer();
+
+        // super_admin passes every Gate / `can:` permission check.
+        // Rules that must hold even for super admins (e.g. "cannot delete yourself")
+        // are enforced explicitly in AdminUserController, not through the Gate.
+        Gate::before(function ($user) {
+            return method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin() ? true : null;
+        });
     }
 
     /**

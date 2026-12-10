@@ -34,6 +34,21 @@ class VideoViewController extends Controller
             'viewer_device_id' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // Admins reviewing someone else's video must not inflate its view count
+        // or trigger the owner's "new viewer" email.
+        if ($user && ! $isOwner && $user->isAdmin()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Views from admin accounts are not recorded.',
+                'data' => [
+                    'view_id' => null,
+                    'is_unique_viewer' => false,
+                    'recorded' => false,
+                ],
+                'errors' => null,
+            ]);
+        }
+
         $result = $this->videoViewService->recordView(
             video: $video,
             request: $request,
@@ -47,6 +62,7 @@ class VideoViewController extends Controller
             'data' => [
                 'view_id' => $result['view']->id,
                 'is_unique_viewer' => $result['is_unique_viewer'],
+                'recorded' => true,
             ],
             'errors' => null,
         ], 201);

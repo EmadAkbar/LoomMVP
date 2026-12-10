@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Enums\UserRole;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
+use App\Http\Resources\AuthUserResource;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,13 +32,20 @@ class AuthController extends Controller
             'password' => Hash::make($request->string('password')),
         ]);
 
+        $user->assignRole(UserRole::Member->value);
+        $user->forceFill([
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
+            'last_active_at' => now(),
+        ])->save();
+
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Account created successfully.',
             'data' => [
-                'user' => $user,
+                'user' => new AuthUserResource($user),
                 'token' => $token,
             ],
             'errors' => null,
@@ -50,13 +62,28 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($user->isSuspended()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account has been suspended. Please contact support.',
+                'data' => null,
+                'errors' => ['email' => ['Your account has been suspended. Please contact support.']],
+            ], 403);
+        }
+
+        $user->forceFill([
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
+            'last_active_at' => now(),
+        ])->save();
+
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Logged in successfully.',
             'data' => [
-                'user' => $user,
+                'user' => new AuthUserResource($user),
                 'token' => $token,
             ],
             'errors' => null,
@@ -106,6 +133,7 @@ class AuthController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
+                    'password_changed_at' => now(),
                 ])->save();
 
                 // Sign the account out everywhere: old sessions may belong to whoever caused the reset.
@@ -134,7 +162,52 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Authenticated user fetched successfully.',
-            'data' => ['user' => $request->user()],
+            'data' => ['user' => new AuthUserResource($request->user())],
+            'errors' => null,
+        ]);
+    }
+
+    /** PATCH /auth/me — the signed-in user renames themselves. Only `name` is accepted. */
+    public function updateProfile(UpdateProfileRequest $request, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        $old = $user->name;
+        $new = $request->validated('name');
+
+        if ($new !== $old) {
+            $user->forceFill(['name' => $new])->save();
+            $audit->log($user, AuditLogger::PROFILE_NAME_UPDATED, $user, ['from' => $old, 'to' => $new]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully.',
+            'data' => ['user' => new AuthUserResource($user->refresh())],
+            'errors' => null,
+        ]);
+    }
+
+    /**
+     * Change the password of the signed-in user. Every other device is signed
+     * out; the token used for this request stays valid.
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $user->forceFill([
+            'password' => Hash::make((string) $request->string('password')),
+            'remember_token' => Str::random(60),
+            'password_changed_at' => now(),
+        ])->save();
+
+        $currentTokenId = $user->currentAccessToken()?->id;
+        $user->tokens()->when($currentTokenId, fn ($q) => $q->whereKeyNot($currentTokenId))->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your password has been updated.',
+            'data' => null,
             'errors' => null,
         ]);
     }
