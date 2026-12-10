@@ -46,6 +46,15 @@ class AdminUserService
     ) {}
 
     /**
+     * withSum / loadSum argument for a user's storage_bytes. Uses the same
+     * rule as the library's storage_overview (Video::countsTowardStorage).
+     */
+    public static function storageSum(): array
+    {
+        return ['videos' => fn ($q) => $q->countsTowardStorage()];
+    }
+
+    /**
      * Relations every AdminUserResource row needs. Eager loaded, so a page of
      * rows costs one query per relation rather than one per row.
      */
@@ -155,7 +164,7 @@ class AdminUserService
         return $this->filteredQuery($actor, $filters)
             ->with(self::rowRelations())
             ->withCount(['videos', 'videoViews'])
-            ->withSum('videos', 'size_bytes')
+            ->withSum(self::storageSum(), 'size_bytes')
             ->orderBy($sort, $direction)
             ->orderBy('id', $direction)
             ->paginate($perPage)
@@ -188,7 +197,7 @@ class AdminUserService
     public function details(User $user, ?User $viewer = null): array
     {
         $user->loadMissing([...self::rowRelations(), 'emailVerifiedBy:id,name,email']);
-        $user->loadCount(['videos', 'videoViews'])->loadSum('videos', 'size_bytes');
+        $user->loadCount(['videos', 'videoViews'])->loadSum(self::storageSum(), 'size_bytes');
 
         $videoIds = Video::withTrashed()->where('user_id', $user->id)->pluck('id');
         $liveVideos = Video::query()->where('user_id', $user->id);
@@ -327,7 +336,7 @@ class AdminUserService
                 'failed' => (clone $videos)->where('status', VideoStatus::Failed->value)->count(),
                 'uploaded_last_7_days' => (clone $videos)->where('created_at', '>=', now()->subDays(7))->count(),
                 'total_duration_seconds' => (int) (clone $videos)->sum('duration_seconds'),
-                'storage_bytes' => (int) (clone $videos)->sum('size_bytes'),
+                'storage_bytes' => (int) (clone $videos)->countsTowardStorage()->sum('size_bytes'),
             ],
             'engagement' => [
                 'total_views' => (clone $views)->count(),
@@ -350,7 +359,7 @@ class AdminUserService
             ->role(UserRole::Member->value)
             ->with(self::rowRelations())
             ->withCount(['videos', 'videoViews'])
-            ->withSum('videos', 'size_bytes')
+            ->withSum(self::storageSum(), 'size_bytes')
             ->orderBy('name')
             ->get()
             ->each(function (User $member) use ($assigned, $admin) {

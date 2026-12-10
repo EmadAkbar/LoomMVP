@@ -605,6 +605,38 @@ class VideoService
         return null;
     }
 
+    /**
+     * Bytes of the user's videos, all of them (not paginated). Counts the same
+     * videos as the admin console (Video::countsTowardStorage). Periods use the
+     * upload time (created_at) and the same windows as getViewStats().
+     *
+     * @return array{total_bytes:int, video_count:int, today:int, this_week:int, this_month:int, all_time:int}
+     */
+    public function getStorageStats(int $userId): array
+    {
+        $now = now();
+        $sumBetween = 'COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN size_bytes ELSE 0 END), 0)';
+
+        $row = Video::query()
+            ->where('user_id', $userId)
+            ->countsTowardStorage()
+            ->selectRaw('COUNT(*) AS video_count, COALESCE(SUM(size_bytes), 0) AS all_time')
+            ->selectRaw("{$sumBetween} AS today", [$now->copy()->startOfDay(), $now->copy()->endOfDay()])
+            ->selectRaw("{$sumBetween} AS this_week", [$now->copy()->startOfWeek(), $now->copy()->endOfWeek()])
+            ->selectRaw("{$sumBetween} AS this_month", [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()])
+            ->toBase()
+            ->first();
+
+        return [
+            'total_bytes' => (int) $row->all_time,
+            'video_count' => (int) $row->video_count,
+            'today' => (int) $row->today,
+            'this_week' => (int) $row->this_week,
+            'this_month' => (int) $row->this_month,
+            'all_time' => (int) $row->all_time,
+        ];
+    }
+
     public function getViewStats(int $userId): array
     {
         $videoIds = Video::query()

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\VideoPrivacy;
 use App\Enums\VideoStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +49,17 @@ class Video extends Model
         'upload_percentage' => 'integer',
         'cloudflare_meta' => 'array',
     ];
+
+    /**
+     * The single rule for every storage total (library overview, admin stats,
+     * admin user rows and detail): ready videos only, because before ready
+     * size_bytes is just the size declared at upload, or still changing.
+     * Soft-deleted videos are already excluded by SoftDeletes.
+     */
+    public function scopeCountsTowardStorage(Builder $query): void
+    {
+        $query->where('status', VideoStatus::Ready->value);
+    }
 
     public function uniqueIds(): array
     {

@@ -112,7 +112,7 @@ class AdminConsoleApiTest extends TestCase
             ->assertJsonPath('data.stats.videos.total', 2)
             ->assertJsonPath('data.stats.videos.by_status.ready', 1)
             ->assertJsonPath('data.stats.videos.by_status.processing', 1)
-            ->assertJsonPath('data.stats.videos.storage_bytes', 2000)
+            ->assertJsonPath('data.stats.videos.storage_bytes', 1000) // only the ready video counts
             ->assertJsonStructure(['data' => [
                 'account' => ['registered_at', 'last_login_at', 'last_active_at', 'active_sessions'],
                 'stats' => ['engagement' => ['total_views', 'unique_viewers', 'comments_received']],

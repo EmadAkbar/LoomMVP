@@ -47,6 +47,7 @@ class VideoController extends Controller
             'success' => true,
             'message' => 'Videos fetched successfully.',
             'activity_overview' => $stats,
+            'storage_overview' => $this->videoService->getStorageStats($request->user()->id),
             'data' => VideoResource::collection($videos)->response()->getData(true),
             'errors' => null,
         ]);

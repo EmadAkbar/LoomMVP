@@ -225,7 +225,7 @@ class AdminUserController extends Controller
     private function row(User $user): AdminUserResource
     {
         return new AdminUserResource(
-            $user->load(AdminUserService::rowRelations())->loadCount(['videos', 'videoViews'])->loadSum('videos', 'size_bytes')
+            $user->load(AdminUserService::rowRelations())->loadCount(['videos', 'videoViews'])->loadSum(AdminUserService::storageSum(), 'size_bytes')
         );
     }
 
